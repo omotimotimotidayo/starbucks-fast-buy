@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name スターバックス オンラインストア 最速検知＆自動カート投入
 // @namespace https://www.starbucks.co.jp/onlinestore/
-// @version 1.1.2
+// @version 1.1.3
 // @description 開閉式・ドラッグ移動式横長パネル（キーワード／商品コード欄2つ〜・各欄数量1〜10）。商品ページ・検索結果を取得して在庫を検知し、カート投入してカート画面へ移行します。支払いは手動です（自動支払いはしません）。仮想待合室の回避はしません。
 // @author Muse
 // @updateURL https://raw.githubusercontent.com/omotimotimotidayo/starbucks-fast-buy/main/starbucks-fast-buy.meta.js
@@ -20,7 +20,7 @@
 
 /* ============================================================
 * スターバックス オンラインストア 最速検知＆自動カート投入
-* Version: 1.1.2
+* Version: 1.1.3
 * Author: Muse (signed build)
 *
 * 仕組み（Salesforce Commerce Cloud製サイト向け）:
@@ -35,7 +35,7 @@
 
 (function () {
 'use strict';
-const VERSION = '1.1.2';
+const VERSION = '1.1.3';
 const ORIGIN = location.origin;
 const clampQty = (n) => Math.min(10, Math.max(1, parseInt(n, 10) || 1));
 const MENU = 'https://menu.starbucks.co.jp';
@@ -424,7 +424,9 @@ document.querySelectorAll('a[href]').forEach(a => {
 const m = (a.getAttribute('href') || '').match(/menu\.starbucks\.co\.jp\/(\d{13})/);
 if (!m || seen.has(m[1])) return;
 seen.add(m[1]);
-out.push({ code: m[1], title: (a.textContent || '').trim().replace(/\s+/g, ' ')});
+const img = a.querySelector('img');
+const title = ((a.textContent || '') + ' ' + (img ? (img.alt || '') : '') + ' ' + (a.getAttribute('aria-label') || '') + ' ' + (a.title || '')).trim().replace(/\s+/g, ' ');
+out.push({ code: m[1], title });
 });
 if (out.length) {
 const prev = store.get('learned', []);
