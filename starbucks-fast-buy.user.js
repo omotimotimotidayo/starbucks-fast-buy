@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name スターバックス オンラインストア 最速検知＆自動カート投入
 // @namespace https://www.starbucks.co.jp/onlinestore/
-// @version 1.0.1
+// @version 1.0.2
 // @description 開閉式・ドラッグ移動式横長パネル（キーワード／商品コード欄2つ〜・各欄数量1〜10）。商品ページ・検索結果を取得して在庫を検知し、カート投入してカート画面へ移行します。支払いは手動です（自動支払いはしません）。仮想待合室の回避はしません。
 // @author Muse
 // @updateURL https://raw.githubusercontent.com/omotimotimotidayo/starbucks-fast-buy/main/starbucks-fast-buy.meta.js
@@ -15,7 +15,7 @@
 
 /* ============================================================
 * スターバックス オンラインストア 最速検知＆自動カート投入
-* Version: 1.0.1
+* Version: 1.0.2
 * Author: Muse (signed build)
 *
 * 仕組み（Salesforce Commerce Cloud製サイト向け）:
@@ -30,7 +30,7 @@
 
 (function () {
 'use strict';
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const ORIGIN = location.origin;
 const clampQty = (n) => Math.min(10, Math.max(1, parseInt(n, 10) || 1));
 const MENU = 'https://menu.starbucks.co.jp';
@@ -94,7 +94,7 @@ style.textContent = `
 max-height:88vh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;background:#eef6f1;border:2px solid #00704a;border-radius:14px;
 box-shadow:0 8px 28px rgba(0,0,0,.25);font-family:-apple-system,sans-serif;color:#333;padding:10px 12px;font-size:14px}
 #sb-panel.collapsed>*:not(#sb-head){display:none}
-#sb-head{display:flex;align-items:center;gap:8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;position:sticky;top:0;z-index:2;background:#eef6f1;padding:6px 0 8px;margin:-6px 0 0}
+#sb-head{display:flex;align-items:center;gap:8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;position:sticky;top:-10px;z-index:10;background:#eef6f1;padding:10px 0 8px;margin:-10px 0 0}
 #sb-dot{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}
 #sb-dot.on{background:#2ecc71}
 #sb-head b{font-size:15px}
