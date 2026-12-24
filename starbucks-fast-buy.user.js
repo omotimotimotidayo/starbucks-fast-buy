@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name スターバックス オンラインストア 最速検知＆自動カート投入
 // @namespace https://www.starbucks.co.jp/onlinestore/
-// @version 1.0.5
+// @version 1.0.6
 // @description 開閉式・ドラッグ移動式横長パネル（キーワード／商品コード欄2つ〜・各欄数量1〜10）。商品ページ・検索結果を取得して在庫を検知し、カート投入してカート画面へ移行します。支払いは手動です（自動支払いはしません）。仮想待合室の回避はしません。
 // @author Muse
 // @updateURL https://raw.githubusercontent.com/omotimotimotidayo/starbucks-fast-buy/main/starbucks-fast-buy.meta.js
@@ -9,13 +9,15 @@
 // @match https://*.starbucks.co.jp/*
 // @grant GM_getValue
 // @grant GM_setValue
+// @grant GM_xmlhttpRequest
+// @connect *.starbucks.co.jp
 // @run-at document-start
 // @noframes
 // ==/UserScript==
 
 /* ============================================================
 * スターバックス オンラインストア 最速検知＆自動カート投入
-* Version: 1.0.5
+* Version: 1.0.6
 * Author: Muse (signed build)
 *
 * 仕組み（Salesforce Commerce Cloud製サイト向け）:
@@ -30,7 +32,7 @@
 
 (function () {
 'use strict';
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const ORIGIN = location.origin;
 const clampQty = (n) => Math.min(10, Math.max(1, parseInt(n, 10) || 1));
 const MENU = 'https://menu.starbucks.co.jp';
@@ -329,9 +331,26 @@ o.start(ctx.currentTime + i * 0.12); o.stop(ctx.currentTime + i * 0.12 + 0.15);}
 } catch (_) {}}
 
 // ---------- ページ取得と解析 ----------
+function gmFetchText(url) {
+return new Promise((resolve, reject) => {
+if (typeof GM_xmlhttpRequest !== 'function') { reject(new Error('GM_xmlhttpRequest unavailable')); return;}
+GM_xmlhttpRequest({ method: 'GET', url, headers: { Accept: 'text/html'},
+onload: (res) => resolve({ status: res.status, text: res.responseText || ''}),
+onerror: () => reject(new Error('GM request failed')),
+ontimeout: () => reject(new Error('GM request timeout')), timeout: 15000});
+});
+}
 async function fetchDoc(url) {
-const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin',
+let r;
+try {
+r = await fetch(url, { cache: 'no-store', credentials: 'include',
 headers: { Accept: 'text/html'}});
+} catch (e) {
+// サブドメイン跨ぎ（CORS）で失敗したらTampermonkey経由で取得
+const g = await gmFetchText(url);
+r = { status: g.status, ok: g.status >= 200 && g.status < 300,
+text: async () => g.text };
+}
 if (r.status === 429 || r.status === 403 || r.status === 503) {
 state.backoffMs = Math.min(30000, (state.backoffMs || 2000) * 2);
 log('⚠ アクセス制限の可能性（HTTP ' + r.status + '）。' + state.backoffMs + 'ms待機します');
