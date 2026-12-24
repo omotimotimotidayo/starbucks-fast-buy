@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name スターバックス オンラインストア 最速検知＆自動カート投入
 // @namespace https://www.starbucks.co.jp/onlinestore/
-// @version 1.0.2
+// @version 1.0.3
 // @description 開閉式・ドラッグ移動式横長パネル（キーワード／商品コード欄2つ〜・各欄数量1〜10）。商品ページ・検索結果を取得して在庫を検知し、カート投入してカート画面へ移行します。支払いは手動です（自動支払いはしません）。仮想待合室の回避はしません。
 // @author Muse
 // @updateURL https://raw.githubusercontent.com/omotimotimotidayo/starbucks-fast-buy/main/starbucks-fast-buy.meta.js
@@ -15,7 +15,7 @@
 
 /* ============================================================
 * スターバックス オンラインストア 最速検知＆自動カート投入
-* Version: 1.0.2
+* Version: 1.0.3
 * Author: Muse (signed build)
 *
 * 仕組み（Salesforce Commerce Cloud製サイト向け）:
@@ -30,7 +30,7 @@
 
 (function () {
 'use strict';
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const ORIGIN = location.origin;
 const clampQty = (n) => Math.min(10, Math.max(1, parseInt(n, 10) || 1));
 const MENU = 'https://menu.starbucks.co.jp';
@@ -91,10 +91,11 @@ if (!document.body) { document.addEventListener('DOMContentLoaded', buildUI); re
 const style = document.createElement('style');
 style.textContent = `
 #sb-panel{position:fixed;right:10px;bottom:10px;z-index:999999;width:min(580px,calc(100vw - 16px));
-max-height:88vh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;background:#eef6f1;border:2px solid #00704a;border-radius:14px;
+display:flex;flex-direction:column;max-height:88vh;overflow:hidden;box-sizing:border-box;background:#eef6f1;border:2px solid #00704a;border-radius:14px;
 box-shadow:0 8px 28px rgba(0,0,0,.25);font-family:-apple-system,sans-serif;color:#333;padding:10px 12px;font-size:14px}
-#sb-panel.collapsed>*:not(#sb-head){display:none}
-#sb-head{display:flex;align-items:center;gap:8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;position:sticky;top:-10px;z-index:10;background:#eef6f1;padding:10px 0 8px;margin:-10px 0 0}
+#sb-panel.collapsed #sb-body{display:none}
+#sb-body{overflow-y:auto;overflow-x:hidden;min-height:0}
+#sb-head{display:flex;align-items:center;gap:8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none;background:#eef6f1;padding:0 0 8px}
 #sb-dot{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}
 #sb-dot.on{background:#2ecc71}
 #sb-head b{font-size:15px}
@@ -129,6 +130,7 @@ panel.id = 'sb-panel';
 panel.innerHTML = `
 <div id="sb-head"><span id="sb-dot"></span><b>スタバ 検知</b><span id="sb-ver">v${VERSION}</span>
 <button id="sb-toggle" type="button">－</button></div>
+<div id="sb-body">
 <label>キーワード／商品コード（13桁）／商品URL</label>
 <div id="sb-kws"></div>
 <button id="sb-kw-add" type="button">＋ キーワード検索欄を追加</button>
@@ -153,7 +155,8 @@ panel.innerHTML = `
 <button id="sb-once" type="button">今すぐ1回だけチェック</button>
 </div>
 <div id="sb-status">待機中（支払いは手動です。仮想待合室の回避はしません）</div>
-<div id="sb-log"></div>`;
+<div id="sb-log"></div>
+</div>`;
 document.body.appendChild(panel);
 
 const $ = id => panel.querySelector('#' + id);
