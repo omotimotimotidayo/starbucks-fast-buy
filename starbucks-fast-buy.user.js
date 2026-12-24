@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name スターバックス オンラインストア 最速検知＆自動カート投入
 // @namespace https://www.starbucks.co.jp/onlinestore/
-// @version 1.1.0
+// @version 1.1.1
 // @description 開閉式・ドラッグ移動式横長パネル（キーワード／商品コード欄2つ〜・各欄数量1〜10）。商品ページ・検索結果を取得して在庫を検知し、カート投入してカート画面へ移行します。支払いは手動です（自動支払いはしません）。仮想待合室の回避はしません。
 // @author Muse
 // @updateURL https://raw.githubusercontent.com/omotimotimotidayo/starbucks-fast-buy/main/starbucks-fast-buy.meta.js
@@ -20,7 +20,7 @@
 
 /* ============================================================
 * スターバックス オンラインストア 最速検知＆自動カート投入
-* Version: 1.1.0
+* Version: 1.1.1
 * Author: Muse (signed build)
 *
 * 仕組み（Salesforce Commerce Cloud製サイト向け）:
@@ -35,7 +35,7 @@
 
 (function () {
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const ORIGIN = location.origin;
 const clampQty = (n) => Math.min(10, Math.max(1, parseInt(n, 10) || 1));
 const MENU = 'https://menu.starbucks.co.jp';
@@ -399,7 +399,26 @@ async function checkProduct(code) {
 const doc = await fetchDoc(productUrl(code) + '?_sb=' + Date.now());
 return {...parseProduct(doc, code), doc};
 }
+function learnFromPage() {
+const out = []; const seen = new Set();
+document.querySelectorAll('a[href]').forEach(a => {
+const m = (a.getAttribute('href') || '').match(/menu\.starbucks\.co\.jp\/(\d{13})/);
+if (!m || seen.has(m[1])) return;
+seen.add(m[1]);
+out.push({ code: m[1], title: (a.textContent || '').trim().replace(/\s+/g, ' ')});
+});
+if (out.length) {
+const prev = store.get('learned', []);
+const map = new Map(prev.map(x => [x.code, x]));
+out.forEach(x => map.set(x.code, x));
+store.set('learned', Array.from(map.values()).slice(-300));
+}
+return out;
+}
 async function searchCodes(kw) {
+const learned = learnFromPage();
+const stored = store.get('learned', []);
+if (stored.length) { log('🔎 ページ学習候補' + stored.length + '件'); return stored; }
 const queries = [kw];
 const short = kw.replace(/[0-9０-９]+(ml|ｍｌ)?/gi, '').slice(0, 12);
 if (short && short !== kw) queries.push(short);
