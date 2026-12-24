@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name スターバックス オンラインストア 最速検知＆自動カート投入
 // @namespace https://www.starbucks.co.jp/onlinestore/
-// @version 1.1.3
+// @version 1.1.4
 // @description 開閉式・ドラッグ移動式横長パネル（キーワード／商品コード欄2つ〜・各欄数量1〜10）。商品ページ・検索結果を取得して在庫を検知し、カート投入してカート画面へ移行します。支払いは手動です（自動支払いはしません）。仮想待合室の回避はしません。
 // @author Muse
 // @updateURL https://raw.githubusercontent.com/omotimotimotidayo/starbucks-fast-buy/main/starbucks-fast-buy.meta.js
@@ -10,6 +10,7 @@
 // @grant GM_getValue
 // @grant GM_setValue
 // @grant GM_xmlhttpRequest
+// @grant unsafeWindow
 // @connect menu.starbucks.co.jp
 // @connect product.starbucks.co.jp
 // @connect cart.starbucks.co.jp
@@ -20,7 +21,7 @@
 
 /* ============================================================
 * スターバックス オンラインストア 最速検知＆自動カート投入
-* Version: 1.1.3
+* Version: 1.1.4
 * Author: Muse (signed build)
 *
 * 仕組み（Salesforce Commerce Cloud製サイト向け）:
@@ -35,7 +36,7 @@
 
 (function () {
 'use strict';
-const VERSION = '1.1.3';
+const VERSION = '1.1.4';
 const ORIGIN = location.origin;
 const clampQty = (n) => Math.min(10, Math.max(1, parseInt(n, 10) || 1));
 const MENU = 'https://menu.starbucks.co.jp';
@@ -412,10 +413,11 @@ if (u.includes('_sb=')) return;
 if (!seen.has(u)) { seen.add(u); store.set('apiUrls', Array.from(seen).slice(-50)); log('📡 内部API発見: ' + u.slice(0, 140)); }
 } catch (_) {}
 };
-const origFetch = window.fetch;
-window.fetch = function (...args) { note(args[0] && (args[0].url || args[0])); return origFetch.apply(this, args); };
-const origOpen = XMLHttpRequest.prototype.open;
-XMLHttpRequest.prototype.open = function (method, url, ...rest) { note(url); return origOpen.call(this, method, url, ...rest); };
+const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
+const origFetch = W.fetch;
+W.fetch = function (...args) { note(args[0] && (args[0].url || args[0])); return origFetch.apply(this, args); };
+const origOpen = W.XMLHttpRequest.prototype.open;
+W.XMLHttpRequest.prototype.open = function (method, url, ...rest) { note(url); return origOpen.call(this, method, url, ...rest); };
 } catch (_) {}
 })();
 function learnFromPage() {
